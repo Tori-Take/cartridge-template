@@ -12,11 +12,25 @@
     "url": "https://github.com/your-account"
   },
   "permissions": [
-    { "id": "viewer", "label": "閲覧者", "default": true },
-    { "id": "admin",  "label": "管理者" }
+    {
+      "id": "viewer",
+      "label": "閲覧者",
+      "default": true
+    },
+    {
+      "id": "admin",
+      "label": "管理者"
+    }
   ],
   "navigation": [
-    { "label": "一覧",     "path": "" },
-    { "label": "新規作成", "path": "new" }
-  ]
+    {
+      "label": "一覧",
+      "path": ""
+    },
+    {
+      "label": "新規作成",
+      "path": "new"
+    }
+  ],
+  "dataAccess": "privileged"
 }
