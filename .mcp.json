@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "appharbor-studio": {
+      "command": "node",
+      "args": ["../.studio/mcp/server.mjs"]
+    }
+  }
+}

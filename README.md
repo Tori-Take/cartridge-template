@@ -13,20 +13,37 @@ GitHub の **「Use this template」→「Create a new repository」** をクリ
 gh repo create my-cartridge --template Tori-Take/cartridge-template --public
 ```
 
-### 2. AppHarborStudio で動作確認
+### 2. Codespaces で開く（おすすめ・インストール不要）
 
-`AppHarborStudio/cartridges-registry.yaml` に追加:
+作ったリポジトリで **「Code」→「Codespaces」→「Create codespace on main」**。
 
-```yaml
-cartridges:
-  - id: my-cartridge
-    repo: your-account/my-cartridge
-    ref: main
-    mode: installed
+開くと自動で AppHarbor Studio（カートリッジの試験場）が用意されます。
+準備が終わったら:
+
+```bash
+npm --prefix ../.studio run dev
 ```
 
-Studio を再起動すると GitHub から自動 fetch され、
-`http://localhost:3200/org/studio-sandbox/apps/my-cartridge` で動作確認できます。
+→ `http://localhost:3200/org/studio-sandbox/apps/my-cartridge` で動作確認できます
+（Codespaces ならポートが自動転送され、ブラウザで開くリンクが出ます）。
+
+Studio は毎回 GitHub から取得されるので、**常に最新版が使えます**。
+自分のカートリッジは `cartridges/_local/` に繋がれるので、
+ファイルを編集すればそのまま画面に反映されます。
+
+> 手元の PC で開発する場合は、[AppHarborStudio](https://github.com/Tori-Take/AppHarborStudio) を
+> clone して同じことをすれば動きます（`.devcontainer/setup.sh` が何をしているか読むと分かります）。
+
+### 2.1. AI に開発を任せる
+
+Studio を起動した状態で **Claude Code に話しかけるだけ**です。
+`.mcp.json` が同梱されているので、AI が Studio を直接操作できます:
+
+- 規約と SDK の使い方を自分で読む
+- テスト用データを入れて画面を開き、**エラーが出たら自分で直す**
+- 「他組織のデータが見えないこと」を SQL で直接検証する
+
+つまり、**動作確認と修正のループを AI が自分で回せます。**
 
 ### 2.5. push すると自動で規約チェックが走る
 

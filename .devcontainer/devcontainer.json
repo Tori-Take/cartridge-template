@@ -1,10 +1,24 @@
 {
   "$schema": "https://raw.githubusercontent.com/devcontainers/spec/main/schemas/devContainer.schema.json",
   "name": "AppHarbor Cartridge",
-  "image": "mcr.microsoft.com/devcontainers/typescript-node:20",
+  "image": "mcr.microsoft.com/devcontainers/typescript-node:22",
+
   "features": {
     "ghcr.io/devcontainers/features/github-cli:1": {}
   },
+
+  // Studio の dev サーバー。開くと自動でブラウザに通知される。
+  "forwardPorts": [3200],
+  "portsAttributes": {
+    "3200": {
+      "label": "AppHarbor Studio",
+      "onAutoForward": "notify"
+    }
+  },
+
+  // AppHarbor Studio を取ってきて、このカートリッジを繋ぐ（.devcontainer/setup.sh 参照）
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+
   "customizations": {
     "vscode": {
       "extensions": [
@@ -15,6 +29,6 @@
       ]
     }
   },
-  "postCreateCommand": "echo 'AppHarbor Cartridge ready. Edit cartridge files, push to GitHub, then add to AppHarborStudio cartridges-registry.yaml to preview.'",
+
   "remoteUser": "node"
 }
