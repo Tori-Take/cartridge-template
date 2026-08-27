@@ -55,7 +55,8 @@ jobs:
           }
           console.log(`\n✅ 検査を通過しました（警告 ${warnings.length} 件）。`)
           SCRIPT
-          node /tmp/check.mjs
+          node .cartridge-check.mjs
+          rm -f .cartridge-check.mjs
 
       - name: 型チェック
         # package.json / tsconfig.json を持つ「独立型」カートリッジのみ。
