@@ -28,19 +28,20 @@ cartridges:
 Studio を再起動すると GitHub から自動 fetch され、
 `http://localhost:3200/org/studio-sandbox/apps/my-cartridge` で動作確認できます。
 
-### 2.5. 本体への自動反映を有効化（推奨）
+### 2.5. push すると自動で規約チェックが走る
 
-このテンプレートには `.github/workflows/redeploy-appharbor.yml` が同梱されており、
-**main に push すると AppHarbor 本体を自動で再ビルド**して最新のカートリッジを取り込ませます。
-有効化するには、自分のリポに secret を 1 つ登録するだけ:
+このテンプレートには `.github/workflows/cartridge-check.yml` が同梱されており、
+push のたびに **AppHarbor 本体と同じ検査エンジン**（`@appharbor/sdk/kit`）で
+自分のカートリッジを検査します。設定は不要です。
 
-```bash
-gh secret set APPHARBOR_DEPLOY_HOOK_URL --repo your-account/my-cartridge
-```
+検査される内容（本体に取り込む時と同じ基準）:
 
-URL は Vercel の AppHarbor プロジェクト → Settings → Git → Deploy Hooks で発行します
-（管理者に共有してもらってください）。詳細は本体リポの
-`docs/cartridge-auto-redeploy.md` を参照。
+- `manifest.json` の必須項目・テーブル名の命名規則
+- `db/schema.sql` の RLS 有効化・ポリシーの有無
+- 禁止 import（`@/lib/` など本体の内部モジュール）
+- `dataAccess: "scoped"` なのに `getAdminSupabase()`（マスターキー）を使っていないか
+
+**ここが赤いまま提出しても本番には入りません。**先に自分で緑にしてください。
 
 ### 3. AI でブラッシュアップ
 
@@ -54,16 +55,22 @@ URL は Vercel の AppHarbor プロジェクト → Settings → Git → Deploy 
 → AI ツールがこれを自動読込するので、AppHarbor 規約に沿った
 コード生成がそのまま行えます。
 
-### 4. リリース
+### 4. 本番（AppHarbor）に載せる
 
-`manifest.json` の `version` を上げて push、
-AppHarbor リポジトリで:
+本番反映は **「固定タグを打つ → AppHarbor 本体の registry がそのタグを指す PR をマージする」
+時だけ**行われます。main に push しただけでは本番に反映されません（意図的にそうしています。
+未レビューの変更が全社の本番ビルドに流れ込むのを防ぐため）。
 
-```bash
-npm run cartridge:release my-cartridge
-```
+手順:
 
-→ 本番用 + studio 用 migration が自動生成されます。
+1. `manifest.json` の `version` を上げて main に push
+2. その時点にタグを打つ（例: `git tag v0.2.0 && git push origin v0.2.0`）
+3. AppHarbor 本体の `cartridges-registry.yaml` で自分の `ref:` を新しいタグに変える PR を出す
+4. その PR で**本体側の審査 CI が自動で走る**（`cartridge-registry-check.yml`）
+5. 管理者がレビューしてマージ → 次の本番ビルドから反映
+
+> Studio を使っている場合は、Stage 5 の「更新 PR を作成」ボタンが
+> 2〜3 を自動でやってくれます。
 
 ---
 

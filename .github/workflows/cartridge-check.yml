@@ -1,0 +1,64 @@
+name: Cartridge Check
+
+# AppHarbor 本体と同じ検査エンジン（@appharbor/sdk/kit）で自分のカートリッジを検査する。
+#
+# 本体側にも同じ検査を行うゲート（cartridge-registry-check.yml）があるが、
+# あちらは「本体に取り込む時」に走るもの。こちらは push のたびに手元で気づけるようにする。
+# 同じエンジンを使っているので、ここが緑なら本体側のゲートも通る。
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: 検査エンジンを取得
+        run: npm install @appharbor/sdk@github:Tori-Take/appharbor-sdk#v0.5.3 --no-save
+
+      - name: カートリッジを検査
+        run: |
+          cat > /tmp/check.mjs <<'SCRIPT'
+          import { validateCartridge } from '@appharbor/sdk/kit'
+
+          // AppHarbor 本体の内部モジュール（カートリッジは @/sdk 経由で使う）
+          const FORBIDDEN = ['@/lib/auth/', '@/core/', '@/lib/supabase/']
+
+          const r = validateCartridge(process.cwd(), { forbiddenImportPrefixes: FORBIDDEN })
+          const errors   = r.issues.filter((i) => i.severity === 'error')
+          const warnings = r.issues.filter((i) => i.severity === 'warning')
+          const loc = (i) => (i.file ? `${i.file}${i.line ? ':' + i.line : ''}: ` : '')
+
+          if (warnings.length) {
+            console.log(`::group::警告 ${warnings.length} 件（マージは可能）`)
+            for (const w of warnings) console.log(`${loc(w)}${w.message}`)
+            console.log('::endgroup::')
+          }
+          for (const e of errors) {
+            console.log(`::error file=${e.file ?? 'manifest.json'}::${e.message}`)
+          }
+
+          if (errors.length) {
+            console.log(`\n❌ エラー ${errors.length} 件。このままでは AppHarbor に取り込めません。`)
+            process.exit(1)
+          }
+          console.log(`\n✅ 検査を通過しました（警告 ${warnings.length} 件）。`)
+          SCRIPT
+          node /tmp/check.mjs
+
+      - name: 型チェック
+        # package.json / tsconfig.json を持つ「独立型」カートリッジのみ。
+        # Studio が型解決を提供する「同梱型」には無いのでスキップする。
+        if: hashFiles('package.json', 'tsconfig.json') != ''
+        run: |
+          npm install
+          npm run type-check --if-present

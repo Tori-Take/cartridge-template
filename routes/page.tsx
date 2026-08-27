@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { requireApp, getAdminSupabase } from '@appharbor/sdk'
+import { requireApp, createServerSupabase } from '@appharbor/sdk'
 
 export default async function MyCartridgePage({
   params,
@@ -8,7 +8,7 @@ export default async function MyCartridgePage({
 }) {
   const { slug } = await params
   const ctx = await requireApp(slug, 'my-cartridge')
-  const supabase = getAdminSupabase()
+  const supabase = createServerSupabase()
 
   const { data: items } = await supabase
     .from('my_items')

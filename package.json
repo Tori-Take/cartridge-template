@@ -7,7 +7,7 @@
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
-    "@appharbor/sdk":   "github:Tori-Take/appharbor-sdk#main",
+    "@appharbor/sdk":   "github:Tori-Take/appharbor-sdk#v0.5.3",
     "@supabase/supabase-js": "^2",
     "next":             "^16",
     "react":            "^19",

@@ -1,7 +1,7 @@
 'use server'
 
 import { redirect } from 'next/navigation'
-import { requireApp, getAdminSupabase } from '@appharbor/sdk'
+import { requireApp, createServerSupabase } from '@appharbor/sdk'
 
 /**
  * 新規項目作成 Server Action.
@@ -12,7 +12,7 @@ import { requireApp, getAdminSupabase } from '@appharbor/sdk'
  */
 export async function createItemAction(slug: string, formData: FormData) {
   const ctx = await requireApp(slug, 'my-cartridge')
-  const supabase = getAdminSupabase()
+  const supabase = createServerSupabase()
 
   const name = (formData.get('name') ?? '').toString().trim()
   if (!name) throw new Error('名前は必須です')
