@@ -80,7 +80,7 @@ import { requireApp, createServerSupabase } from '@appharbor/sdk'
 
 export async function createItemAction(slug: string, formData: FormData) {
   const ctx = await requireApp(slug, 'my-cartridge')  // ← 必須
-  const supabase = createServerSupabase()
+  const supabase = await createServerSupabase()
 
   await supabase.from('my_items').insert({
     organization_id: ctx.actor.organizationId,  // ← actor から取る
@@ -124,7 +124,7 @@ CREATE POLICY "org_isolation" ON my_items
 |---|---|
 | `requireApp(slug, appId)` | アプリ認証 + ロールチェック。`ctx.actor` を返す |
 | `requireActor(slug, role)` | 組織メンバー認証のみ |
-| `createServerSupabase()` | サーバーサイド Supabase クライアント（RLS が効く。**通常はこちら**） |
+| `await createServerSupabase()` | サーバーサイド Supabase クライアント（RLS が効く。**通常はこちら**。**async なので `await` 必須**） |
 | `getAdminSupabase()` | RLS を素通りする管理者クライアント。`manifest.dataAccess: "privileged"` を明記した場合のみ使用可 |
 | `getAppRole(args)` | ユーザーのアプリ内ロール取得 |
 | `createBrowserSupabase()` | クライアントサイド Supabase クライアント（`@/sdk/client`） |

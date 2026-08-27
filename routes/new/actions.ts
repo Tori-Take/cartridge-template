@@ -12,7 +12,7 @@ import { requireApp, createServerSupabase } from '@appharbor/sdk'
  */
 export async function createItemAction(slug: string, formData: FormData) {
   const ctx = await requireApp(slug, 'my-cartridge')
-  const supabase = createServerSupabase()
+  const supabase = await createServerSupabase()
 
   const name = (formData.get('name') ?? '').toString().trim()
   if (!name) throw new Error('名前は必須です')

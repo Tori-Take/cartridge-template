@@ -8,7 +8,7 @@ export default async function MyCartridgePage({
 }) {
   const { slug } = await params
   const ctx = await requireApp(slug, 'my-cartridge')
-  const supabase = createServerSupabase()
+  const supabase = await createServerSupabase()
 
   const { data: items } = await supabase
     .from('my_items')

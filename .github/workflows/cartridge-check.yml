@@ -27,7 +27,9 @@ jobs:
 
       - name: カートリッジを検査
         run: |
-          cat > /tmp/check.mjs <<'SCRIPT'
+          # スクリプトはリポジトリ直下に置く。/tmp に置くと Node が
+          # ここの node_modules を辿れず @appharbor/sdk を解決できないため。
+          cat > .cartridge-check.mjs <<'SCRIPT'
           import { validateCartridge } from '@appharbor/sdk/kit'
 
           // AppHarbor 本体の内部モジュール（カートリッジは @/sdk 経由で使う）
