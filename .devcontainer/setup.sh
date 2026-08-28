@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
-# AppHarbor カートリッジ開発環境のセットアップ（Codespaces / devcontainer 用）
+# AppHarbor カートリッジ開発環境のセットアップ
+#
+# 手元の PC でも Codespaces でも、同じこれ 1 本で用意できる:
+#   - 手元の PC : このカートリッジのフォルダで `bash .devcontainer/setup.sh`
+#   - Codespaces: devcontainer.json の postCreate から自動実行される
 #
 # やること:
 #   1. AppHarbor Studio を取ってくる（毎回 clone するので常に最新が届く）

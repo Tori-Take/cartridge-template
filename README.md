@@ -13,30 +13,38 @@ GitHub の **「Use this template」→「Create a new repository」** をクリ
 gh repo create my-cartridge --template Tori-Take/cartridge-template --public
 ```
 
-### 2. Codespaces で開く（おすすめ・インストール不要）
+### 2. 手元の PC で動かす
 
-作ったリポジトリで **「Code」→「Codespaces」→「Create codespace on main」**。
+クローンしたフォルダで、次を 1 回だけ実行します。
 
-開くと自動で AppHarbor Studio（カートリッジの試験場）が用意されます。
-準備が終わったら:
+```bash
+bash .devcontainer/setup.sh
+```
+
+これだけで **AppHarbor Studio（カートリッジの試験場）が自動で用意されます**。
+中でやっているのは次の 4 つです（中身は `.devcontainer/setup.sh` を読めば分かります）:
+
+1. Studio を隣のフォルダ（`../.studio`）に取得する
+2. Studio の設定を空にする（他人のカートリッジを読みに行かせない）
+3. このカートリッジを Studio に繋ぐ
+4. Studio の依存をインストールする
+
+準備ができたら Studio を起動:
 
 ```bash
 npm --prefix ../.studio run dev
 ```
 
-→ `http://localhost:3200/org/studio-sandbox/apps/my-cartridge` で動作確認できます
-（Codespaces ならポートが自動転送され、ブラウザで開くリンクが出ます）。
+→ `http://localhost:3200/org/studio-sandbox/apps/my-cartridge` で動作確認できます。
 
-Studio は毎回 GitHub から取得されるので、**常に最新版が使えます**。
-自分のカートリッジは `cartridges/_local/` に繋がれるので、
-ファイルを編集すればそのまま画面に反映されます。
+**ファイルを編集すればそのまま画面に反映されます。**
+Studio は毎回 GitHub から取得されるので、`setup.sh` を再実行すれば常に最新版になります。
 
-> 手元の PC で開発する場合は、[AppHarborStudio](https://github.com/Tori-Take/AppHarborStudio) を
-> clone して同じことをすれば動きます（`.devcontainer/setup.sh` が何をしているか読むと分かります）。
+> 必要なもの: Node.js 22 以上と git だけです。
 
-### 2.1. AI に開発を任せる
+### 2.1. AI に開発を任せる（ここが本命）
 
-Studio を起動した状態で **Claude Code に話しかけるだけ**です。
+Studio を起動した状態で **Claude Code に「こういうアプリを作りたい」と話しかけるだけ**です。
 `.mcp.json` が同梱されているので、AI が Studio を直接操作できます:
 
 - 規約と SDK の使い方を自分で読む
@@ -44,6 +52,15 @@ Studio を起動した状態で **Claude Code に話しかけるだけ**です�
 - 「他組織のデータが見えないこと」を SQL で直接検証する
 
 つまり、**動作確認と修正のループを AI が自分で回せます。**
+人がやるのは「何を作りたいか話すこと」と「最後に画面を見て確かめること」です。
+
+### 2.2. （任意）Codespaces を使う
+
+PC に何も入れたくない場合は、GitHub 上だけで開発できます。
+作ったリポジトリで **「Code」→「Codespaces」→「Create codespace on main」**。
+開くと上記のセットアップが自動で走ります（初回は数分かかります）。
+
+> ⚠ Codespaces は無料枠を超えると課金されます。使わないときは停止・削除してください。
 
 ### 2.5. push すると自動で規約チェックが走る
 
