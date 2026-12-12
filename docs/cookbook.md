@@ -213,14 +213,27 @@ VALUES (
   ARRAY['image/jpeg', 'image/png', 'image/webp']
 ) ON CONFLICT (id) DO NOTHING;
 
+-- 置き場所の先頭フォルダ = 会社ID（`${orgId}/...`）。自分の会社のフォルダにだけ 足す・読む ができる。
+-- bucket_id だけの条件にすると、ログインしていれば他社のファイルまで読める・足せてしまう
+DROP POLICY IF EXISTS "my_cartridge_attachments_insert" ON storage.objects;
 CREATE POLICY "my_cartridge_attachments_insert" ON storage.objects
   FOR INSERT TO authenticated
-  WITH CHECK (bucket_id = 'my-cartridge-attachments');
+  WITH CHECK (
+    bucket_id = 'my-cartridge-attachments'
+    AND (storage.foldername(name))[1] = (auth.jwt() ->> 'organization_id')
+  );
 
+DROP POLICY IF EXISTS "my_cartridge_attachments_select" ON storage.objects;
 CREATE POLICY "my_cartridge_attachments_select" ON storage.objects
   FOR SELECT TO authenticated
-  USING (bucket_id = 'my-cartridge-attachments');
+  USING (
+    bucket_id = 'my-cartridge-attachments'
+    AND (storage.foldername(name))[1] = (auth.jwt() ->> 'organization_id')
+  );
 ```
+
+いちばん固いのは、利用者向けの決まりを作らず、上げる・署名つき URL の発行をすべてサーバー
+（`dataAccess: "privileged"` ＋ `getAdminSupabase()`）で行う形（AppHarbor 本体内のアプリはこちら）。
 
 クライアント側コンポーネント:
 

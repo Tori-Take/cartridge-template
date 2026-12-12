@@ -8,7 +8,7 @@ This repository is an AppHarbor cartridge template. See `CLAUDE.md` for full gui
 2. Every query must filter by `.eq('organization_id', ctx.actor.organizationId)`
 3. Server Actions must call `requireApp(slug, '<cartridge-id>')` at the top
 4. Schemas must be idempotent (`CREATE TABLE IF NOT EXISTS`, `ADD COLUMN IF NOT EXISTS`)
-5. RLS policies use `organization_id = (auth.jwt() ->> 'organization_id')::uuid`
+5. Table locks follow `db/schema.sql`: `REVOKE ALL ... FROM anon, authenticated`, GRANT only what is needed; SELECT = `organization_id = (auth.jwt() ->> 'organization_id')::uuid`; INSERT/UPDATE/DELETE = same org AND `created_by = auth.uid()`. Never a same-org `FOR ALL` policy
 
 ## Allowed imports
 

@@ -101,18 +101,35 @@ CREATE TABLE my_items (...);
 ALTER TABLE my_items ADD COLUMN new_col TEXT;
 ```
 
-### ルール 5: RLS ポリシーで `auth.jwt()` を使う
+### ルール 5: 表の鍵は「まず全部閉じて、要るものだけ開ける」
+
+`db/schema.sql` の見本どおり、**読むのは同じ会社・足す/直す/消すは自分の行だけ**にする。
+`FOR ALL`（同じ会社なら何でもできる）は使わない。同じ会社の人がブラウザから他人の行を書き換え・削除できてしまうため。
 
 ```sql
 ALTER TABLE my_items ENABLE ROW LEVEL SECURITY;
 
-DROP POLICY IF EXISTS "org_isolation" ON my_items;
-CREATE POLICY "org_isolation" ON my_items
-  FOR ALL TO authenticated
+-- 許可（GRANT）: いったん全部外して、要るものだけ付け直す
+REVOKE ALL ON my_items FROM anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON my_items TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON my_items TO service_role;
+
+-- 読む: 同じ会社の行だけ
+CREATE POLICY my_items_select ON my_items FOR SELECT TO authenticated
   USING (organization_id = (auth.jwt() ->> 'organization_id')::uuid);
+
+-- 足す・直す・消す: 自分の行だけ（INSERT は WITH CHECK、UPDATE は USING と WITH CHECK、DELETE は USING）
+CREATE POLICY my_items_update ON my_items FOR UPDATE TO authenticated
+  USING      (organization_id = (auth.jwt() ->> 'organization_id')::uuid AND created_by = auth.uid())
+  WITH CHECK (organization_id = (auth.jwt() ->> 'organization_id')::uuid AND created_by = auth.uid());
 ```
 
-これは AppHarbor 本番でのみ機能する（Studio は service_role でバイパスされる）。
+- 管理者が他人の行を直す・消すなど、役割で分ける処理はサーバーで `requireApp()` の役割を確かめ、
+  `dataAccess: "privileged"` ＋ `getAdminSupabase()` で行う。全部をサーバーで行う作りなら、
+  表は `USING (false) WITH CHECK (false)` の「サーバーだけ」にする（見本の (P)）
+- **GRANT を必ず書く**。Supabase は新しい表に anon・authenticated の全権限を付けることがあり、
+  逆に付かない環境もある。どちらでも同じ結果になるよう、REVOKE してから必要な分だけ GRANT する
+- 本番でのみ効く（Studio は service_role でバイパスされる）。
 
 ---
 
