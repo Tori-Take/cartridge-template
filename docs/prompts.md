@@ -30,7 +30,7 @@ AppHarbor カートリッジ開発で AI にお願いするときの効果的な
 ### チェック項目
 
 - [ ] schema.sql のテーブル全てに `organization_id`
-- [ ] RLS ポリシーが定義されている
+- [ ] 表の鍵が見本どおり（REVOKE → 必要な GRANT、読むのは同じ会社・書くのは自分の行だけ。`FOR ALL` を使っていない）
 - [ ] storage バケット名に `expense-tracker-` prefix
 - [ ] admin 専用ページで `requireApp(slug, 'expense-tracker', role => role === 'admin')`
 - [ ] 全クエリに `.eq('organization_id', ctx.actor.organizationId)`
@@ -163,10 +163,17 @@ export default async function Page({
            ARRAY['image/jpeg','image/png','image/webp'])
    ON CONFLICT (id) DO NOTHING;
 
+   -- 先頭フォルダ = 会社ID（${orgId}/...）。自分の会社のフォルダにだけ 足す・読む
+   DROP POLICY IF EXISTS "photos_insert" ON storage.objects;
    CREATE POLICY "photos_insert" ON storage.objects
-     FOR INSERT TO authenticated WITH CHECK (bucket_id = 'my-cartridge-photos');
+     FOR INSERT TO authenticated WITH CHECK (
+       bucket_id = 'my-cartridge-photos'
+       AND (storage.foldername(name))[1] = (auth.jwt() ->> 'organization_id'));
+   DROP POLICY IF EXISTS "photos_select" ON storage.objects;
    CREATE POLICY "photos_select" ON storage.objects
-     FOR SELECT TO authenticated USING (bucket_id = 'my-cartridge-photos');
+     FOR SELECT TO authenticated USING (
+       bucket_id = 'my-cartridge-photos'
+       AND (storage.foldername(name))[1] = (auth.jwt() ->> 'organization_id'));
    ```
 2. `routes/new/PhotoUpload.tsx`:
    ```tsx

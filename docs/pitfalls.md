@@ -112,11 +112,13 @@ DROP TRIGGER IF EXISTS set_updated_at ON my_items;
 CREATE TRIGGER set_updated_at BEFORE UPDATE ON my_items
   FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 
-DROP POLICY IF EXISTS "org_isolation" ON my_items;
-CREATE POLICY "org_isolation" ON my_items
-  FOR ALL TO authenticated
+DROP POLICY IF EXISTS my_items_select ON my_items;
+CREATE POLICY my_items_select ON my_items
+  FOR SELECT TO authenticated
   USING (organization_id = (auth.jwt() ->> 'organization_id')::uuid);
 ```
+
+（決まりの中身は `db/schema.sql` の見本を使う。`FOR ALL` で「同じ会社なら何でもできる」にはしない）
 
 **理由:** schema.sql は起動のたびに再実行される。冪等でないと 2 回目以降エラー。
 

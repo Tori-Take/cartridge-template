@@ -250,7 +250,17 @@ const { data: members } = await supabase
 例:
 
 ```sql
-CREATE POLICY "org_isolation" ON my_items
-  FOR ALL TO authenticated
+-- 読む: 同じ会社の行だけ
+CREATE POLICY my_items_select ON my_items
+  FOR SELECT TO authenticated
   USING (organization_id = (auth.jwt() ->> 'organization_id')::uuid);
+
+-- 直す: 自分の行だけ
+CREATE POLICY my_items_update ON my_items
+  FOR UPDATE TO authenticated
+  USING      (organization_id = (auth.jwt() ->> 'organization_id')::uuid AND created_by = auth.uid())
+  WITH CHECK (organization_id = (auth.jwt() ->> 'organization_id')::uuid AND created_by = auth.uid());
 ```
+
+`FOR ALL`（同じ会社なら 読む・足す・直す・消す が全部できる）は使わない。
+GRANT の書き方も含めた全体は `db/schema.sql` の見本を参照。
