@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { requireApp, createServerSupabase } from '@appharbor/sdk'
+import { requireApp, createServerSupabase } from '@/sdk'
 
 export default async function MyCartridgePage({
   params,

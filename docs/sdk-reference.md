@@ -11,7 +11,7 @@
 カートリッジページで認証 + アプリロールチェックを行い、コンテキストを返す。
 
 ```ts
-import { requireApp } from '@appharbor/sdk'
+import { requireApp } from '@/sdk'
 
 const ctx = await requireApp('org-slug', 'my-cartridge')
 
@@ -41,7 +41,7 @@ await requireApp(slug, 'my-cartridge', (role) => ['viewer', 'admin'].includes(ro
 主に API ルートや管理系で使う。
 
 ```ts
-import { requireActor } from '@appharbor/sdk'
+import { requireActor } from '@/sdk'
 
 const guard = await requireActor('org-slug', 'member')
 // 'member' | 'dept-admin' | 'org-admin'
@@ -65,7 +65,7 @@ guard.actor.organizationId
 特定ユーザーのアプリ内ロールを取得。
 
 ```ts
-import { getAppRole } from '@appharbor/sdk'
+import { getAppRole } from '@/sdk'
 
 const role = await getAppRole({
   organizationId: ctx.actor.organizationId,
@@ -86,7 +86,7 @@ const role = await getAppRole({
 **サーバーコンポーネント / Server Action / API ルートでのみ使う**。
 
 ```ts
-import { getAdminSupabase } from '@appharbor/sdk'
+import { getAdminSupabase } from '@/sdk'
 
 const supabase = getAdminSupabase()
 
@@ -125,7 +125,7 @@ await supabase.from('my_items')
 
 ```ts
 'use client'
-import { createBrowserSupabase } from '@appharbor/sdk/client'
+import { createBrowserSupabase } from '@/sdk/client'
 
 const supabase = createBrowserSupabase()
 
@@ -244,8 +244,10 @@ const { data: members } = await supabase
 | 関数 | 戻り値 |
 |---|---|
 | `auth.uid()` | 現在のユーザー UUID |
-| `auth.jwt() ->> 'organization_id'` | 現在の組織 UUID（文字列） |
-| `auth.jwt() ->> 'sub'` | 現在のユーザー UUID（文字列） |
+| `(SELECT organization_id FROM profiles WHERE id = auth.uid())` | 現在の組織 UUID（**会社はこの形で引く**） |
+
+> `auth.jwt() ->> 'organization_id'`（ログイン証の会社）は使わない。会社を移った直後はログインし直すまで
+> 古い会社のままになるため（AppHarbor の標準、2026-12-14 統一。検査で警告）。
 
 例:
 
@@ -253,13 +255,13 @@ const { data: members } = await supabase
 -- 読む: 同じ会社の行だけ
 CREATE POLICY my_items_select ON my_items
   FOR SELECT TO authenticated
-  USING (organization_id = (auth.jwt() ->> 'organization_id')::uuid);
+  USING (organization_id IN (SELECT organization_id FROM profiles WHERE id = auth.uid()));
 
 -- 直す: 自分の行だけ
 CREATE POLICY my_items_update ON my_items
   FOR UPDATE TO authenticated
-  USING      (organization_id = (auth.jwt() ->> 'organization_id')::uuid AND created_by = auth.uid())
-  WITH CHECK (organization_id = (auth.jwt() ->> 'organization_id')::uuid AND created_by = auth.uid());
+  USING      (organization_id IN (SELECT organization_id FROM profiles WHERE id = auth.uid()) AND created_by = auth.uid())
+  WITH CHECK (organization_id IN (SELECT organization_id FROM profiles WHERE id = auth.uid()) AND created_by = auth.uid());
 ```
 
 `FOR ALL`（同じ会社なら 読む・足す・直す・消す が全部できる）は使わない。

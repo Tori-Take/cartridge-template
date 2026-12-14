@@ -35,7 +35,7 @@
 `routes/page.tsx`:
 
 ```tsx
-import { requireApp, getAdminSupabase } from '@appharbor/sdk'
+import { requireApp, createServerSupabase } from '@/sdk'
 
 export default async function ListPage({
   params,
@@ -47,7 +47,7 @@ export default async function ListPage({
   const { slug } = await params
   const sp = await searchParams
   const ctx = await requireApp(slug, 'my-cartridge')
-  const supabase = getAdminSupabase()
+  const supabase = await createServerSupabase()
 
   let query = supabase
     .from('my_items')
@@ -127,13 +127,13 @@ const totalPages = Math.ceil((count ?? 0) / pageSize)
 `routes/[id]/edit/page.tsx`:
 
 ```tsx
-import { requireApp, getAdminSupabase } from '@appharbor/sdk'
+import { requireApp, createServerSupabase } from '@/sdk'
 import { updateItemAction, deleteItemAction } from './actions'
 
 export default async function EditPage({ params }: { params: Promise<{ slug: string; id: string }> }) {
   const { slug, id } = await params
   const ctx = await requireApp(slug, 'my-cartridge')
-  const supabase = getAdminSupabase()
+  const supabase = await createServerSupabase()
 
   const { data: item } = await supabase
     .from('my_items')
@@ -162,11 +162,11 @@ export default async function EditPage({ params }: { params: Promise<{ slug: str
 
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
-import { requireApp, getAdminSupabase } from '@appharbor/sdk'
+import { requireApp, createServerSupabase } from '@/sdk'
 
 export async function updateItemAction(slug: string, id: string, formData: FormData) {
   const ctx = await requireApp(slug, 'my-cartridge')
-  const supabase = getAdminSupabase()
+  const supabase = await createServerSupabase()
 
   const { error } = await supabase
     .from('my_items')
@@ -185,7 +185,7 @@ export async function updateItemAction(slug: string, id: string, formData: FormD
 
 export async function deleteItemAction(slug: string, id: string) {
   const ctx = await requireApp(slug, 'my-cartridge')
-  const supabase = getAdminSupabase()
+  const supabase = await createServerSupabase()
 
   await supabase
     .from('my_items')
@@ -220,7 +220,7 @@ CREATE POLICY "my_cartridge_attachments_insert" ON storage.objects
   FOR INSERT TO authenticated
   WITH CHECK (
     bucket_id = 'my-cartridge-attachments'
-    AND (storage.foldername(name))[1] = (auth.jwt() ->> 'organization_id')
+    AND (storage.foldername(name))[1] IN (SELECT organization_id::text FROM profiles WHERE id = auth.uid())
   );
 
 DROP POLICY IF EXISTS "my_cartridge_attachments_select" ON storage.objects;
@@ -228,7 +228,7 @@ CREATE POLICY "my_cartridge_attachments_select" ON storage.objects
   FOR SELECT TO authenticated
   USING (
     bucket_id = 'my-cartridge-attachments'
-    AND (storage.foldername(name))[1] = (auth.jwt() ->> 'organization_id')
+    AND (storage.foldername(name))[1] IN (SELECT organization_id::text FROM profiles WHERE id = auth.uid())
   );
 ```
 
@@ -240,7 +240,7 @@ CREATE POLICY "my_cartridge_attachments_select" ON storage.objects
 ```tsx
 'use client'
 import { useState } from 'react'
-import { createBrowserSupabase } from '@appharbor/sdk/client'
+import { createBrowserSupabase } from '@/sdk/client'
 
 export function PhotoUpload({ orgId, itemId }: { orgId: string; itemId: string }) {
   const [uploading, setUploading] = useState(false)
@@ -306,7 +306,7 @@ Server Action で状態遷移:
 ```ts
 export async function approveRequestAction(slug: string, id: string, comment: string) {
   const ctx = await requireApp(slug, 'my-cartridge', (role) => role === 'admin')
-  const supabase = getAdminSupabase()
+  const supabase = await createServerSupabase()
 
   // 現在状態を検証
   const { data: req } = await supabase
@@ -360,7 +360,7 @@ const STATUS_COLOR: Record<string, string> = {
 ## 7. 権限による UI 出し分け
 
 ```tsx
-import { requireApp } from '@appharbor/sdk'
+import { requireApp } from '@/sdk'
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
@@ -404,14 +404,14 @@ export default async function AdminPage({ params }: { params: Promise<{ slug: st
 
 ```ts
 import { NextRequest, NextResponse } from 'next/server'
-import { requireActor, getAdminSupabase } from '@appharbor/sdk'
+import { requireActor, createServerSupabase } from '@/sdk'
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const guard = await requireActor(slug, 'member')
   if (!guard.ok) return NextResponse.json({ error: guard.error }, { status: 403 })
 
-  const supabase = getAdminSupabase()
+  const supabase = await createServerSupabase()
   const { data } = await supabase
     .from('my_items')
     .select('*')
@@ -441,7 +441,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
 export default async function DashboardPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const ctx = await requireApp(slug, 'my-cartridge')
-  const supabase = getAdminSupabase()
+  const supabase = await createServerSupabase()
 
   const orgId = ctx.actor.organizationId
 

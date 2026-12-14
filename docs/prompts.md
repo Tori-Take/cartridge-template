@@ -78,7 +78,7 @@ export default async function Page({
   const { slug } = await params
   const sp = await searchParams
   const ctx = await requireApp(slug, 'my-cartridge')
-  const supabase = getAdminSupabase()
+  const supabase = await createServerSupabase()
 
   let query = supabase
     .from('my_items')
@@ -131,11 +131,11 @@ export default async function Page({
    ```ts
    'use server'
    import { redirect } from 'next/navigation'
-   import { requireApp, getAdminSupabase } from '@appharbor/sdk'
+   import { requireApp, createServerSupabase } from '@/sdk'
 
    export async function deleteItemAction(slug: string, id: string) {
      const ctx = await requireApp(slug, 'my-cartridge', (r) => r === 'admin')
-     const supabase = getAdminSupabase()
+     const supabase = await createServerSupabase()
 
      await supabase.from('my_items')
        .delete()
@@ -168,18 +168,18 @@ export default async function Page({
    CREATE POLICY "photos_insert" ON storage.objects
      FOR INSERT TO authenticated WITH CHECK (
        bucket_id = 'my-cartridge-photos'
-       AND (storage.foldername(name))[1] = (auth.jwt() ->> 'organization_id'));
+       AND (storage.foldername(name))[1] IN (SELECT organization_id::text FROM profiles WHERE id = auth.uid()));
    DROP POLICY IF EXISTS "photos_select" ON storage.objects;
    CREATE POLICY "photos_select" ON storage.objects
      FOR SELECT TO authenticated USING (
        bucket_id = 'my-cartridge-photos'
-       AND (storage.foldername(name))[1] = (auth.jwt() ->> 'organization_id'));
+       AND (storage.foldername(name))[1] IN (SELECT organization_id::text FROM profiles WHERE id = auth.uid()));
    ```
 2. `routes/new/PhotoUpload.tsx`:
    ```tsx
    'use client'
    import { useState } from 'react'
-   import { createBrowserSupabase } from '@appharbor/sdk/client'
+   import { createBrowserSupabase } from '@/sdk/client'
 
    export function PhotoUpload({ orgId, onUploaded }: { orgId: string; onUploaded: (path: string) => void }) {
      const supabase = createBrowserSupabase()

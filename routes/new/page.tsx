@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { requireApp } from '@appharbor/sdk'
+import { requireApp } from '@/sdk'
 import { createItemAction } from './actions'
 
 export default async function NewItemPage({

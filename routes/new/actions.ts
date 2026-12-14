@@ -1,7 +1,7 @@
 'use server'
 
 import { redirect } from 'next/navigation'
-import { requireApp, createServerSupabase } from '@appharbor/sdk'
+import { requireApp, createServerSupabase } from '@/sdk'
 
 /**
  * 新規項目作成 Server Action.

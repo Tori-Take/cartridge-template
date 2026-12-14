@@ -70,14 +70,14 @@ DROP POLICY IF EXISTS "org_isolation" ON my_items;
 DROP POLICY IF EXISTS my_items_select ON my_items;
 CREATE POLICY my_items_select ON my_items
   FOR SELECT TO authenticated
-  USING (organization_id = (auth.jwt() ->> 'organization_id')::uuid);
+  USING (organization_id IN (SELECT organization_id FROM profiles WHERE id = auth.uid()));
 
 -- 足す: 自分の会社に、自分名義でだけ
 DROP POLICY IF EXISTS my_items_insert ON my_items;
 CREATE POLICY my_items_insert ON my_items
   FOR INSERT TO authenticated
   WITH CHECK (
-    organization_id = (auth.jwt() ->> 'organization_id')::uuid
+    organization_id IN (SELECT organization_id FROM profiles WHERE id = auth.uid())
     AND created_by = auth.uid()
   );
 
@@ -86,11 +86,11 @@ DROP POLICY IF EXISTS my_items_update ON my_items;
 CREATE POLICY my_items_update ON my_items
   FOR UPDATE TO authenticated
   USING (
-    organization_id = (auth.jwt() ->> 'organization_id')::uuid
+    organization_id IN (SELECT organization_id FROM profiles WHERE id = auth.uid())
     AND created_by = auth.uid()
   )
   WITH CHECK (
-    organization_id = (auth.jwt() ->> 'organization_id')::uuid
+    organization_id IN (SELECT organization_id FROM profiles WHERE id = auth.uid())
     AND created_by = auth.uid()
   );
 
@@ -99,7 +99,7 @@ DROP POLICY IF EXISTS my_items_delete ON my_items;
 CREATE POLICY my_items_delete ON my_items
   FOR DELETE TO authenticated
   USING (
-    organization_id = (auth.jwt() ->> 'organization_id')::uuid
+    organization_id IN (SELECT organization_id FROM profiles WHERE id = auth.uid())
     AND created_by = auth.uid()
   );
 
