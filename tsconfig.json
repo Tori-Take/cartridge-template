@@ -13,7 +13,12 @@
     "isolatedModules":  true,
     "resolveJsonModule": true,
     "incremental":      true,
-    "plugins": [{ "name": "next" }]
+    "plugins": [{ "name": "next" }],
+    "baseUrl": ".",
+    "paths": {
+      "@/sdk":        ["./node_modules/@appharbor/sdk/src/index.ts"],
+      "@/sdk/client": ["./node_modules/@appharbor/sdk/src/client.ts"]
+    }
   },
   "include": [
     "**/*.ts",

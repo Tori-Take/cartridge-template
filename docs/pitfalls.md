@@ -63,7 +63,7 @@ await supabase.from('my_items')
 'use server'
 
 export async function createItemAction(formData: FormData) {
-  const supabase = getAdminSupabase()
+  const supabase = await createServerSupabase()
   await supabase.from('my_items').insert({...})
   // ← 認証チェックなし！誰でも実行できる
 }
@@ -77,7 +77,7 @@ export async function createItemAction(formData: FormData) {
 export async function createItemAction(slug: string, formData: FormData) {
   const ctx = await requireApp(slug, 'my-cartridge')  // ← 必須
 
-  const supabase = getAdminSupabase()
+  const supabase = await createServerSupabase()
   await supabase.from('my_items').insert({
     organization_id: ctx.actor.organizationId,
     ...
@@ -115,7 +115,7 @@ CREATE TRIGGER set_updated_at BEFORE UPDATE ON my_items
 DROP POLICY IF EXISTS my_items_select ON my_items;
 CREATE POLICY my_items_select ON my_items
   FOR SELECT TO authenticated
-  USING (organization_id = (auth.jwt() ->> 'organization_id')::uuid);
+  USING (organization_id IN (SELECT organization_id FROM profiles WHERE id = auth.uid()));
 ```
 
 （決まりの中身は `db/schema.sql` の見本を使う。`FOR ALL` で「同じ会社なら何でもできる」にはしない）
@@ -130,7 +130,7 @@ CREATE POLICY my_items_select ON my_items
 
 ```tsx
 // サーバーコンポーネントなのに createBrowserSupabase を使ってる
-import { createBrowserSupabase } from '@appharbor/sdk/client'
+import { createBrowserSupabase } from '@/sdk/client'
 
 export default async function Page() {
   const supabase = createBrowserSupabase()  // ← サーバーで使うとエラー
@@ -141,17 +141,17 @@ export default async function Page() {
 ### ✅ 正しい例
 
 ```tsx
-// サーバーコンポーネント: getAdminSupabase
-import { getAdminSupabase } from '@appharbor/sdk'
+// サーバーコンポーネント: createServerSupabase（await 必須）
+import { createServerSupabase } from '@/sdk'
 
 export default async function Page({ params }) {
-  const supabase = getAdminSupabase()
+  const supabase = await createServerSupabase()
   // ...
 }
 
 // クライアントコンポーネント: createBrowserSupabase
 'use client'
-import { createBrowserSupabase } from '@appharbor/sdk/client'
+import { createBrowserSupabase } from '@/sdk/client'
 
 export function MyClientComponent() {
   const supabase = createBrowserSupabase()
@@ -160,7 +160,7 @@ export function MyClientComponent() {
 ```
 
 **使い分け:**
-- 拡張子 `.tsx` で `'use client'` ない → サーバー → `getAdminSupabase`
+- 拡張子 `.tsx` で `'use client'` ない → サーバー → `await createServerSupabase()`（マスターキー `getAdminSupabase` は `dataAccess: "privileged"` のときだけ）
 - `'use client'` ある → ブラウザ → `createBrowserSupabase`
 
 ---
@@ -179,7 +179,7 @@ import { LayoutHeader } from '@/app/layout'    // ← Studio ページ、禁止
 
 ```tsx
 // SDK は OK
-import { requireApp } from '@appharbor/sdk'
+import { requireApp } from '@/sdk'
 
 // 自分のカートリッジ内の相対パスは OK
 import { ItemCard } from './components/ItemCard'

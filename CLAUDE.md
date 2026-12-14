@@ -20,6 +20,9 @@ AppHarbor は**マルチテナント型 SaaS プラットフォーム**で、カ
 
 → 開発者は環境を意識せず `@/sdk` だけ使えば 3 環境で動く。
 
+`.appharbor/`（PLATFORM.md・RULES.md・SDK-API.ts・SDK-TYPES.ts）は SDK の約束ごとの写し（参照専用）。
+手で直さず、SDK を上げたら `node node_modules/@appharbor/sdk/scripts/write-contract.mjs .` で作り直す。
+
 ---
 
 ## 📁 ファイル構造
@@ -76,7 +79,7 @@ const { data } = await supabase
 // routes/new/actions.ts
 'use server'
 
-import { requireApp, createServerSupabase } from '@appharbor/sdk'
+import { requireApp, createServerSupabase } from '@/sdk'
 
 export async function createItemAction(slug: string, formData: FormData) {
   const ctx = await requireApp(slug, 'my-cartridge')  // ← 必須
@@ -116,12 +119,12 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON my_items TO service_role;
 
 -- 読む: 同じ会社の行だけ
 CREATE POLICY my_items_select ON my_items FOR SELECT TO authenticated
-  USING (organization_id = (auth.jwt() ->> 'organization_id')::uuid);
+  USING (organization_id IN (SELECT organization_id FROM profiles WHERE id = auth.uid()));
 
 -- 足す・直す・消す: 自分の行だけ（INSERT は WITH CHECK、UPDATE は USING と WITH CHECK、DELETE は USING）
 CREATE POLICY my_items_update ON my_items FOR UPDATE TO authenticated
-  USING      (organization_id = (auth.jwt() ->> 'organization_id')::uuid AND created_by = auth.uid())
-  WITH CHECK (organization_id = (auth.jwt() ->> 'organization_id')::uuid AND created_by = auth.uid());
+  USING      (organization_id IN (SELECT organization_id FROM profiles WHERE id = auth.uid()) AND created_by = auth.uid())
+  WITH CHECK (organization_id IN (SELECT organization_id FROM profiles WHERE id = auth.uid()) AND created_by = auth.uid());
 ```
 
 - 管理者が他人の行を直す・消すなど、役割で分ける処理はサーバーで `requireApp()` の役割を確かめ、
@@ -163,7 +166,7 @@ ctx.role                  // アプリ内ロール（'viewer' | 'admin' 等）
 
 | 許可 | 例 |
 |---|---|
-| `@/sdk` / `@/sdk/*` | `import { requireApp } from '@appharbor/sdk'` |
+| `@/sdk` / `@/sdk/*` | `import { requireApp } from '@/sdk'` |
 | `react` / `react-dom` | `import { useState } from 'react'` |
 | `next/*` | `import Link from 'next/link'` |
 | 相対パス | `import { Foo } from './components/Foo'` |
@@ -211,30 +214,22 @@ gh repo create my-cartridge --template Tori-Take/cartridge-template
 cartridges:
   - id: my-cartridge
     repo: your-account/my-cartridge
-    ref: main
+    ref: main          # Studio（手元の試し）は main でよい。本体（本番）の登録簿は固定タグ＋commit だけ
     mode: installed
 ```
 
 → Studio が起動時に GitHub から fetch して `_installed/` に展開。
 → `http://localhost:3200/org/studio-sandbox/apps/my-cartridge` で確認。
 
-### 4. リリース
+### 4. リリース（本番に出すのは固定タグだけ）
 
-カートリッジに変更を push して version を bump:
-
-```bash
-# manifest.json の version を 0.2.0 に
-git tag v0.2.0
-git push --tags
-```
-
-AppHarbor 本体への取り込みは:
-
-```bash
-# AppHarbor リポジトリで
-npm run cartridge:release my-cartridge
-# → supabase/migrations/ に本番用 + studio 用 SQL が自動生成される
-```
+1. `manifest.json` の `version` を上げて main に入れる
+2. その版のタグを打つ：`git tag v0.2.0` → `git push origin v0.2.0`
+3. AppHarbor 本体の `cartridges-registry.yaml` の `ref:`（タグ）と `commit:`（そのタグの40桁。
+   `git ls-remote https://github.com/<owner>/<repo>.git "refs/tags/v0.2.0^{}"` で調べる）を上げる PR を作る
+   （Studio の「AppHarbor に出す」ボタンでも作れる）。`ref: main` は審査で断られる
+4. `db/schema.sql` を変えたときは、本体の `supabase/migrations/` に同じ中身のファイルも足す（本体の main に入ると本番 DB に自動で当たる）
+5. PR の検査が通り、マージされたときだけ本番に入る。**カートの main に push しただけでは本番は変わらない**
 
 ---
 

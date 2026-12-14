@@ -23,7 +23,7 @@ jobs:
           node-version: 22
 
       - name: 検査エンジンを取得
-        run: npm install @appharbor/sdk@github:Tori-Take/appharbor-sdk#v0.5.3 --no-save
+        run: npm install @appharbor/sdk@github:Tori-Take/appharbor-sdk#v0.7.0 --no-save
 
       - name: カートリッジを検査
         run: |

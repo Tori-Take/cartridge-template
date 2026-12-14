@@ -39,67 +39,50 @@ Stage 1  (ローカル Studio + PGlite)
 > Stage 2-4 をスキップして Stage 5 へ直行する場合の最短経路。
 > 既存カートリッジ (`cart-daily-log` 等) と同じ流れ。
 
-### Step 1. import エイリアスを `@/sdk` に統一
+### Step 1. import が `@/sdk` になっているか
 
 ```ts
-// ❌ Vercel build で Module not found になる
+// ❌ 本番（AppHarbor 本体）ではこのパッケージの見本につながり、ビルドは通るのに動かすと落ちる（検査で error）
 import { requireApp } from '@appharbor/sdk'
 
-// ✅ 既存カートリッジと揃える
+// ✅ ひな形・既存カートリッジと同じ
 import { requireApp } from '@/sdk'
 ```
 
-cartridge-template の `package.json` には `@appharbor/sdk` 依存があるが、
-**AppHarbor 本体には `@appharbor/sdk` の webpack alias がないため、本番で resolve できない**。
-ローカル開発用 (npm install 後の型補完用) と割り切り、import は `@/sdk` を使うこと。
+`package.json` の `@appharbor/sdk` は、手元の型補完・検査・約束ごとの写し（`.appharbor/`）のためのもの。
 
-### Step 2. カートリッジを GitHub に push
+### Step 2. カートリッジを GitHub に push し、タグを打つ
 
 ```bash
-gh repo create Tori-Take/cart-<id> --public --source=. --remote=origin --push
+gh repo create Tori-Take/cart-<id> --private --source=. --remote=origin --push
+# manifest.json の version と同じタグ
+git tag v0.1.0 && git push origin v0.1.0
+git ls-remote origin "refs/tags/v0.1.0^{}"   # 40桁を控える（^{} の行が無ければ refs/tags/v0.1.0 の行）
 ```
 
-### Step 3. AppHarbor 本体 `cartridges-registry.yaml` に追加
+### Step 3. AppHarbor 本体 `cartridges-registry.yaml` に追加する PR
 
 ```yaml
 - id: <id>
   repo: Tori-Take/cart-<id>
-  ref: main
+  ref: v0.1.0                 # 固定タグ（main などの枝名は審査で断られる）
+  commit: <上で控えた40桁>    # タグの中身と違えば審査・ビルドで止まる
   mode: installed
   enabled: true
+  # trust: internal           # 社内・信頼済みで dataAccess: "privileged" を使うときだけ、人が書く
 ```
 
-→ commit + push すると Vercel の prebuild で `fetch-cartridges.js` が clone する。
+→ PR の審査（cartridge-registry-check）が通り、マージされると Vercel の prebuild で `fetch-cartridges.js` が取って検査する。
 
-### Step 4. 本番 `apps` テーブルに行を作る ★忘れがち
+### Step 4. DB schema があれば、本体に migration を足す（同じ PR でよい）
 
-```bash
-# 推奨: 公式 CLI 経由
-cd /path/to/AppHarbor
-npx tsx scripts/cartridge-install.ts ./cartridges/<id>
-```
+本体の `supabase/migrations/<日時>_cart_<id>_v0_1_0.sql` に `db/schema.sql` と同じ中身を入れる。
+**本体の main に入ると `db-push.yml` が本番 DB に自動で流す**（手で `db push` しない）。schema 不要なら skip。
 
-または手で SQL:
+### Step 5. 本番 `apps` テーブルに行を作る ★忘れがち
 
-```sql
-INSERT INTO apps (app_id, display_name, description, version,
-                  permissions, default_permission, status)
-VALUES ('<id>', '...', '...', '0.1.0',
-        ARRAY['member'], 'member', 'active')
-ON CONFLICT (app_id) DO UPDATE SET ...
-```
-
-**`apps` テーブルに行がないと `announcements.source_app_id` FK で notify() が失敗する**。
-
-### Step 5. DB schema があれば migration を本番 Supabase に適用
-
-```bash
-cd /path/to/AppHarbor
-# supabase/migrations/ に SQL ファイルを追加
-npx supabase db push --linked
-```
-
-schema 不要のカートリッジは skip。
+マージと公開のあと、運営者画面（`/platform/apps`）でそのカートリッジの「インストール」を押す。
+manifest どおりの行が `apps` にできる。**行がないと `announcements.source_app_id` FK で notify() が失敗する**。
 
 ### Step 6. Vercel デプロイ完了を待つ
 
@@ -126,9 +109,9 @@ state=success を確認。失敗していたら `npx vercel inspect <url> --logs
 
 ## 🆘 よくあるハマりポイント (FAQ)
 
-### Q1: Vercel build が `Module not found: '@appharbor/sdk'` で失敗する
+### Q1: `@appharbor/sdk` から読み込んでいて本番だけで落ちる／検査で `import:sdk-package`
 
-cartridge-template の例示通りに書いたパターン。Step 1 を参照。**全 import を `@/sdk` に書き換える**。
+古い例示どおり `@appharbor/sdk` から読み込んだパターン（今は検査で error になる）。Step 1 を参照。**全 import を `@/sdk` に書き換える**。
 
 ### Q2: `/org/<slug>/apps/<id>` が 404 を返す
 
